@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake Game</title>
+
+<style>
+
+  body{
+    display:flex;
+    justify-content:center;
+    margin-top:30px;
+    font-family:Arial;
+  }
+
+  .gameField{
+    width:500px;
+    height:500px;
+    background:black;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .player{
+    width:20px;
+    height:20px;
+    background:lime;
+    position:absolute;
+    left:100px;
+    top:100px;
+  }
+
+  .food{
+    width:20px;
+    height:20px;
+    background:red;
+    border-radius:50%;
+    position:absolute;
+    left:300px;
+    top:200px;
+  }
+
+  .score{
+    position:absolute;
+    top:10px;
+    left:10px;
+    color:white;
+    font-size:20px;
+  }
+
+  .gameOver{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    color:white;
+    font-size:30px;
+    display:none;
+    text-align:center;
+  }
+
+  button{
+    padding:10px 20px;
+    margin-top:10px;
+    cursor:pointer;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="gameField">
+
+  <div class="score">
+    Score : <span id="scoreValue">0</span>
+  </div>
+
+  <div class="player"></div>
+
+  <div class="food"></div>
+
+  <div class="gameOver">
+    GAME OVER <br>
+    <button onclick="resetGame()">Restart</button>
+  </div>
+
+</div>
+
+<script>
+
+  let gameField = document.querySelector(".gameField");
+
+  let player = document.querySelector(".player");
+
+  let food = document.querySelector(".food");
+
+  let scoreValue = document.getElementById("scoreValue");
+
+  let gameOverText = document.querySelector(".gameOver");
+
+  // PLAYER POSITION
+  let playerX = 100;
+  let playerY = 100;
+
+  // MOVE SPEED
+  let speed = 20;
+
+  // DIRECTION
+  let moveX = 0;
+  let moveY = 0;
+
+  // GAME RUNNING
+  let gameRunning = true;
+
+  // SCORE
+  let score = 0;
+
+  // SNAKE BODY ARRAY
+  let snakeBody = [];
+
+  // BIG FOOD
+  let bigFood = document.createElement("div");
+
+  bigFood.style.width = "40px";
+  bigFood.style.height = "40px";
+  bigFood.style.background = "gold";
+  bigFood.style.borderRadius = "50%";
+  bigFood.style.position = "absolute";
+  bigFood.style.display = "none";
+
+  gameField.appendChild(bigFood);
+
+  let bigFoodTimer;
+
+  // KEYBOARD
+  document.addEventListener("keydown", function(event){
+
+    if(event.key == "ArrowUp"){
+      moveX = 0;
+      moveY = -speed;
+    }
+
+    if(event.key == "ArrowDown"){
+      moveX = 0;
+      moveY = speed;
+    }
+
+    if(event.key == "ArrowLeft"){
+      moveX = -speed;
+      moveY = 0;
+    }
+
+    if(event.key == "ArrowRight"){
+      moveX = speed;
+      moveY = 0;
+    }
+
+  });
+
+  // ADD SNAKE BODY
+  function addSnakeBody(){
+
+    let body = document.createElement("div");
+
+    body.style.width = "20px";
+    body.style.height = "20px";
+    body.style.background = "green";
+    body.style.position = "absolute";
+
+    gameField.appendChild(body);
+
+    snakeBody.push(body);
+  }
+
+  // RANDOM FOOD
+  function moveFood(){
+
+    let randomX = Math.floor(Math.random() * 24) * 20;
+    let randomY = Math.floor(Math.random() * 24) * 20;
+
+    food.style.left = randomX + "px";
+    food.style.top = randomY + "px";
+  }
+
+  // GAME LOOP
+  function gameLoop(){
+
+    if(!gameRunning){
+      return;
+    }
+
+    // MOVE PLAYER
+    playerX += moveX;
+    playerY += moveY;
+
+    player.style.left = playerX + "px";
+    player.style.top = playerY + "px";
+
+    // MOVE SNAKE BODY
+    for(let i = snakeBody.length - 1; i > 0; i--){
+
+      snakeBody[i].style.left = snakeBody[i - 1].style.left;
+
+      snakeBody[i].style.top = snakeBody[i - 1].style.top;
+    }
+
+    if(snakeBody.length > 0){
+
+      snakeBody[0].style.left = player.style.left;
+
+      snakeBody[0].style.top = player.style.top;
+    }
+
+    // WALL COLLISION
+    if(
+      playerX < 0 ||
+      playerX > 480 ||
+      playerY < 0 ||
+      playerY > 480
+    ){
+      gameOver();
+    }
+
+    // FOOD COLLISION
+    let foodX = food.offsetLeft;
+    let foodY = food.offsetTop;
+
+    if(
+      playerX < foodX + 20 &&
+      playerX + 20 > foodX &&
+      playerY < foodY + 20 &&
+      playerY + 20 > foodY
+    ){
+
+      score++;scoreValue.innerHTML = score;
+
+      addSnakeBody();
+
+      moveFood();
+
+      // SHOW BIG FOOD
+      if(score >= 3 && score <= 10){
+
+        let randomBigX = Math.floor(Math.random() * 22) * 20;
+        let randomBigY = Math.floor(Math.random() * 22) * 20;
+
+        bigFood.style.left = randomBigX + "px";
+        bigFood.style.top = randomBigY + "px";
+
+        bigFood.style.display = "block";
+
+        clearTimeout(bigFoodTimer);
+
+        bigFoodTimer = setTimeout(function(){
+
+          bigFood.style.display = "none";
+
+        }, 4000);
+
+      }
+
+    }
+
+    // BIG FOOD COLLISION
+    let bigX = bigFood.offsetLeft;
+    let bigY = bigFood.offsetTop;
+
+    if(
+      playerX < bigX + 40 &&
+      playerX + 20 > bigX &&
+      playerY < bigY + 40 &&
+      playerY + 20 > bigY &&
+      bigFood.style.display == "block"
+    ){
+
+      bigFood.style.display = "none";
+
+      score += 5;
+
+      scoreValue.innerHTML = score;
+
+      // ADD 5 BODY PARTS
+      for(let i = 0; i < 5; i++){
+
+        addSnakeBody();
+
+      }
+
+    }
+
+    // SELF COLLISION
+    for(let i = 0; i < snakeBody.length; i++){
+
+      let bodyX = snakeBody[i].offsetLeft;
+      let bodyY = snakeBody[i].offsetTop;
+
+      if(
+        playerX == bodyX &&
+        playerY == bodyY
+      ){
+        gameOver();
+      }
+
+    }
+
+  }
+
+  // GAME OVER
+  function gameOver(){
+
+    gameRunning = false;
+
+    gameOverText.style.display = "block";
+  }
+
+  // RESET GAME
+  function resetGame(){
+
+    location.reload();
+
+  }
+
+  // START GAME
+  moveFood();
+
+  setInterval(gameLoop, 100);
+
+</script>
+
+</body>
+</html>
